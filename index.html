@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Город, который говорит — интерактивная карта Москвы</title>
+<link rel="preconnect" href="https://unpkg.com">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#25231f;--muted:#777166;--paper:#f6f1e8;--card:#fffdf8;--rust:#a64e37;--line:#e6ddcf}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Georgia,serif}
+header{padding:42px 22px 30px;background:#282722;color:#fff;text-align:center}
+.kicker{font:700 11px/1.4 Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#d9b99b}
+h1{font-size:clamp(32px,6vw,58px);line-height:1.04;margin:14px auto;max-width:900px;font-weight:500}
+header p{max-width:720px;margin:12px auto;color:#e8dfd3;font-size:17px}
+.tagline{display:inline-block;margin-top:12px;padding:8px 15px;border:1px solid #8e7965;border-radius:30px;font:13px Arial,sans-serif}
+main{max-width:1200px;margin:auto;padding:26px 18px 50px}
+.intro{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;margin-bottom:22px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+h2{font-size:25px;font-weight:500;margin:0 0 10px}
+.small{font:13px/1.5 Arial,sans-serif;color:var(--muted)}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.stat{background:#f1e8dc;padding:10px 13px;border-radius:10px;font:13px Arial,sans-serif}
+.stat b{display:block;font: bold 22px Georgia,serif;color:var(--rust)}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
+input,select{font:14px Arial,sans-serif;border:1px solid var(--line);border-radius:9px;padding:11px;background:white;color:var(--ink)}
+input{flex:1;min-width:190px}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.8fr);gap:18px}
+#map{height:620px;border-radius:16px;border:1px solid var(--line);z-index:1}
+.list{display:grid;gap:10px;max-height:620px;overflow:auto}
+.place{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px;cursor:pointer;text-align:left;color:inherit}
+.place:hover,.place.active{border-color:var(--rust);background:#fff8ef}
+.place strong{display:block;font-size:17px;font-weight:500}
+.place span{font:12px Arial,sans-serif;color:var(--muted)}
+.place p{margin:7px 0 0;font-size:14px}
+.story{background:#282722;color:#fff;border-radius:16px;padding:22px;margin-top:18px}
+.story h2{color:#f4dfc9}.story p{color:#e8dfd3}
+.story a{color:#f4cba7}
+footer{text-align:center;padding:22px;color:var(--muted);font:12px Arial,sans-serif}
+.leaflet-popup-content-wrapper{border-radius:12px}.leaflet-popup-content{font-family:Georgia,serif;line-height:1.45}
+@media(max-width:800px){.intro,.layout{grid-template-columns:1fr}#map{height:440px}.list{max-height:none}.panel{padding:17px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="kicker">Социальный культурный проект</div>
+ <h1>Город, который говорит</h1>
+ <p>Истории, объединяющие поколения. Исследуем Москву через воспоминания жителей, места встреч, творчество и общую память.</p>
+ <div class="tagline">«Сохраняем истории прошлого, чтобы создавать город будущего»</div>
+</header>
+<main>
+ <section class="intro">
+  <div class="panel">
+   <h2>У каждого места есть голос</h2>
+   <div>Эта карта — цифровой маршрут по центру Москвы. Выберите точку, чтобы увидеть, какую историю здесь можно сохранить: семейное воспоминание, рассказ о городской традиции, старую фотографию или творческую работу.</div>
+   <div class="stats"><div class="stat"><b>10</b>точек маршрута</div><div class="stat"><b>5</b>направлений проекта</div><div class="stat"><b>∞</b>историй для будущего</div></div>
+  </div>
+  <div class="panel">
+   <h2>Как пользоваться</h2>
+   <ol style="padding-left:20px;margin-bottom:8px">
+    <li>Нажмите на метку на карте или карточку справа.</li>
+    <li>Прочитайте тему истории выбранного места.</li>
+    <li>Представьте, какой голос или материал мог бы здесь появиться.</li>
+    <li>В реальной версии добавьте интервью, фото, аудио и QR-код.</li>
+   </ol>
+   <div class="small">Важно: это демонстрационный макет. Истории и медиа пока не загружены; тексты описывают темы для будущего сбора материалов.</div>
+  </div>
+ </section>
+ <div class="controls">
+  <input id="search" type="search" placeholder="Найти место или тему истории…">
+  <select id="category">
+   <option value="all">Все направления</option>
+   <option value="Голоса города">Голоса города</option>
+   <option value="Город тогда и сейчас">Город тогда и сейчас</option>
+   <option value="Истории в искусстве">Истории в искусстве</option>
+   <option value="Город рассказывает">Город рассказывает</option>
+  </select>
+ </div>
+ <section class="layout">
+  <div id="map" aria-label="Интерактивная карта центра Москвы"></div>
+  <div class="list" id="places"></div>
+ </section>
+ <section class="story" id="story">
+  <h2>Откройте первую историю</h2>
+  <p>Выберите одну из десяти точек маршрута. Каждая из них — приглашение поговорить с жителями и сохранить память о городе.</p>
+ </section>
+ <section class="panel" style="margin-top:18px">
+  <h2>Письмо моему городу через 50 лет</h2>
+  <p>Что вы любите в Москве сегодня? Что хотели бы изменить? Каким город станет через полвека?</p>
+  <p class="small">В рамках проекта ответы жителей можно собирать в цифровой архив и капсулу времени — только с согласия авторов.</p>
+ </section>
+</main>
+<footer>Демонстрационный макет проекта «Город, который говорит» · Москва · Центр города</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const data=[
+{id:1,name:"Красная площадь",lat:55.7539,lon:37.6208,cat:"Голоса города",desc:"Воспоминания о встречах, праздниках и важных событиях в сердце столицы.",prompt:"Какие события на площади запомнились жителям разных поколений?"},
+{id:2,name:"Александровский сад",lat:55.7525,lon:37.6127,cat:"Город тогда и сейчас",desc:"История прогулок, семейных фотографий и изменений городского пространства.",prompt:"Как менялись прогулки и традиции отдыха в центре Москвы?"},
+{id:3,name:"Большой театр",lat:55.7601,lon:37.6186,cat:"Истории в искусстве",desc:"Личные истории о первом спектакле, музыке, балете и культурных впечатлениях.",prompt:"Как театр и искусство становились частью семейной истории?"},
+{id:4,name:"Российская государственная библиотека",lat:55.7517,lon:37.6093,cat:"Голоса города",desc:"Истории читателей, библиотекарей и людей, для которых книги стали важной частью жизни.",prompt:"Какая книга или встреча в библиотеке изменила чей-то взгляд на мир?"},
+{id:5,name:"Арбат",lat:55.7495,lon:37.5912,cat:"Город рассказывает",desc:"Воспоминания о дворах, уличных музыкантах, мастерских и повседневной жизни улицы.",prompt:"Каким Арбат помнят жители, работавшие и гулявшие здесь десятилетия назад?"},
+{id:6,name:"Патриаршие пруды",lat:55.7644,lon:37.5926,cat:"Город тогда и сейчас",desc:"Истории района, соседства, прогулок и местных традиций.",prompt:"Какие детали района важно сохранить для будущих поколений?"},
+{id:7,name:"Чистые пруды",lat:55.7642,lon:37.6383,cat:"Голоса города",desc:"Голоса жителей о встречах, дружбе, отдыхе и жизни вокруг бульвара.",prompt:"Какие истории дружбы и взросления связаны с этим местом?"},
+{id:8,name:"Парк «Зарядье»",lat:55.7510,lon:37.6285,cat:"Истории в искусстве",desc:"Диалог истории и современности через архитектуру, городские виды и творчество.",prompt:"Как соединить память о прошлом и образ города будущего?"},
+{id:9,name:"Московская консерватория",lat:55.7567,lon:37.6068,cat:"Истории в искусстве",desc:"Музыкальные воспоминания студентов, преподавателей, артистов и слушателей.",prompt:"Какая музыка ассоциируется у жителей с Москвой?"},
+{id:10,name:"Тверская улица",lat:55.7650,lon:37.6050,cat:"Город рассказывает",desc:"Фотографии и рассказы о том, как менялась одна из главных улиц города.",prompt:"Что старые фотографии могут рассказать о жизни улицы и её людях?"}
+];
+// Correct any typo in a coordinate before map initialization
+data[8].lon=37.6068;
+const map=L.map('map').setView([55.756,37.615],13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+const markers={};
+function openPlace(p){
+ document.getElementById('story').innerHTML=`<h2>${p.name}</h2><p><b>${p.cat}</b></p><p>${p.desc}</p><p><b>Вопрос для интервью:</b> ${p.prompt}</p><p class="small" style="color:#d8c8b7">Демонстрационная тема. Реальное воспоминание, аудио, фото или видео добавляется после интервью и получения согласия автора.</p>`;
+ document.querySelectorAll('.place').forEach(x=>x.classList.toggle('active',Number(x.dataset.id)===p.id));
+}
+data.forEach(p=>{
+ const m=L.marker([p.lat,p.lon]).addTo(map).bindPopup(`<b>${p.name}</b><br>${p.cat}<br><small>${p.desc}</small><br><a href="#" onclick="document.getElementById('story').scrollIntoView();return false;">Открыть тему истории</a>`);
+ m.on('click',()=>openPlace(p));markers[p.id]=m;
+});
+function render(){
+ const q=document.getElementById('search').value.toLowerCase(),c=document.getElementById('category').value;
+ const found=data.filter(p=>(c==='all'||p.cat===c)&&(`${p.name} ${p.cat} ${p.desc} ${p.prompt}`).toLowerCase().includes(q));
+ document.getElementById('places').innerHTML=found.map(p=>`<button class="place" data-id="${p.id}" type="button"><strong>${p.id}. ${p.name}</strong><span>${p.cat}</span><p>${p.desc}</p></button>`).join('')||'<div class="panel">Ничего не найдено. Попробуйте изменить запрос.</div>';
+ document.querySelectorAll('.place').forEach(el=>el.addEventListener('click',()=>{const p=data.find(x=>x.id===Number(el.dataset.id));map.setView([p.lat,p.lon],15);markers[p.id].openPopup();openPlace(p);}));
+}
+document.getElementById('search').addEventListener('input',render);
+document.getElementById('category').addEventListener('change',render);
+render();
+</script>
+</body></html>
